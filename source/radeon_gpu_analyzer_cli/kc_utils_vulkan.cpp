@@ -94,7 +94,7 @@ bool KcUtilsVulkan::PerformLiveVgprAnalysis(const Config& conf, const std::strin
                 isa_filename_gtstr << stage_md.isa_file.c_str();
 
                 KcUtils::PerformLiveRegisterAnalysis(
-                    isa_filename_gtstr, device_gtstr, out_filename_gtstr, log_callback_, conf.print_process_cmd_line, false, stage_md.wave_size);
+                    isa_filename_gtstr, device_gtstr, out_filename_gtstr, log_callback_, conf.print_process_cmd_line, beLiveRegAnalysisRegType::kLiveRegTypeVgpr, stage_md.wave_size);
                 ret                   = BeUtils::IsFilePresent(out_file_name);
                 stage_md.livereg_file = out_file_name;
             }
@@ -143,7 +143,7 @@ bool KcUtilsVulkan::PerformLiveSgprAnalysis(const Config& conf, const std::strin
                 isa_filename_gtstr << stage_md.isa_file.c_str();
 
                 KcUtils::PerformLiveRegisterAnalysis(
-                    isa_filename_gtstr, device_gtstr, out_filename_gtstr, log_callback_, conf.print_process_cmd_line, stage_md.wave_size);
+                    isa_filename_gtstr, device_gtstr, out_filename_gtstr, log_callback_, conf.print_process_cmd_line, beLiveRegAnalysisRegType::kLiveRegTypeSgpr, stage_md.wave_size);
                 ret                        = BeUtils::IsFilePresent(out_file_name);
                 stage_md.livereg_sgpr_file = out_file_name;
             }

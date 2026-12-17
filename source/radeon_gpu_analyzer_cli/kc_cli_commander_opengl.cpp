@@ -209,7 +209,7 @@ static bool GenerateRenderingPipelineOutputPaths(const Config& config, const std
     return ret;
 }
 
-void KcCliCommanderOpenGL::RunCompileCommands(const Config& config, LoggingCallbackFunction callback)
+bool KcCliCommanderOpenGL::RunCompileCommands(const Config& config, LoggingCallbackFunction callback)
 {
     // Output stream.
     std::stringstream log_msg;
@@ -236,6 +236,12 @@ void KcCliCommanderOpenGL::RunCompileCommands(const Config& config, LoggingCallb
     bool is_inst_cfg_required = (!config.inst_cfg_file.empty());
     bool is_isa_binary = (!config.binary_output_file.empty());
     bool is_stats_required = (!config.analysis_file.empty());
+
+    // This mode can never target an AGPR-capable device; warn rather than silently no-op.
+    if (!config.agpr_livereg_analysis_file.empty())
+    {
+        std::cout << kStrWarningLiveregAgprNotSupportedForMode << kStrWarningSkipping << std::endl;
+    }
 
     // Fatal error. This should not happen unless we have an allocation problem.
     if (ogl_builder_ == nullptr)
@@ -605,7 +611,7 @@ void KcCliCommanderOpenGL::RunCompileCommands(const Config& config, LoggingCallb
                                                                      device_gt_str,
                                                                      gl_options.livereg_sgpr_output_files.vertex_shader,
                                                                      callback,
-                                                                     config.print_process_cmd_line, true);
+                                                                     config.print_process_cmd_line, beLiveRegAnalysisRegType::kLiveRegTypeSgpr);
                             }
 
                             if (is_tess_control_shader_present)
@@ -614,7 +620,7 @@ void KcCliCommanderOpenGL::RunCompileCommands(const Config& config, LoggingCallb
                                                                      device_gt_str,
                                                                      gl_options.livereg_sgpr_output_files.tessellation_control_shader,
                                                                      callback,
-                                                                     config.print_process_cmd_line, true);
+                                                                     config.print_process_cmd_line, beLiveRegAnalysisRegType::kLiveRegTypeSgpr);
                             }
 
                             if (is_tess_evaluation_shader_present)
@@ -623,7 +629,7 @@ void KcCliCommanderOpenGL::RunCompileCommands(const Config& config, LoggingCallb
                                                                      device_gt_str,
                                                                      gl_options.livereg_sgpr_output_files.tessellation_evaluation_shader,
                                                                      callback,
-                                                                     config.print_process_cmd_line, true);
+                                                                     config.print_process_cmd_line, beLiveRegAnalysisRegType::kLiveRegTypeSgpr);
                             }
 
                             if (is_geom_shader_present)
@@ -632,7 +638,7 @@ void KcCliCommanderOpenGL::RunCompileCommands(const Config& config, LoggingCallb
                                                                      device_gt_str,
                                                                      gl_options.livereg_sgpr_output_files.geometry_shader,
                                                                      callback,
-                                                                     config.print_process_cmd_line, true);
+                                                                     config.print_process_cmd_line, beLiveRegAnalysisRegType::kLiveRegTypeSgpr);
                             }
 
                             if (is_frag_shader_present)
@@ -641,7 +647,7 @@ void KcCliCommanderOpenGL::RunCompileCommands(const Config& config, LoggingCallb
                                                                      device_gt_str,
                                                                      gl_options.livereg_sgpr_output_files.fragment_shader,
                                                                      callback,
-                                                                     config.print_process_cmd_line, true);
+                                                                     config.print_process_cmd_line, beLiveRegAnalysisRegType::kLiveRegTypeSgpr);
                             }
 
                             if (is_comp_shader_present)
@@ -650,7 +656,7 @@ void KcCliCommanderOpenGL::RunCompileCommands(const Config& config, LoggingCallb
                                                                      device_gt_str,
                                                                      gl_options.livereg_sgpr_output_files.compute_shader,
                                                                      callback,
-                                                                     config.print_process_cmd_line, true);
+                                                                     config.print_process_cmd_line, beLiveRegAnalysisRegType::kLiveRegTypeSgpr);
                             }
                         }
 
@@ -779,6 +785,8 @@ void KcCliCommanderOpenGL::RunCompileCommands(const Config& config, LoggingCallb
     {
         callback(log_msg.str());
     }
+
+    return true;
 }
 
 void KcCliCommanderOpenGL::StoreOutputFilesToOutputMD(const std::string& device, const OpenglOptions& gl_options, const Config& config)

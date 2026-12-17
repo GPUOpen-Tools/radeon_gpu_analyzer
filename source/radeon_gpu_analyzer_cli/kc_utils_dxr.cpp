@@ -126,7 +126,7 @@ bool KcUtilsDxr::PerformLiveVgprAnalysis(const Config& config) const
             if (!livereg_out_filename.isEmpty())
             {
                 KcUtils::PerformLiveRegisterAnalysis(
-                    isa_filename, device_gtstr, livereg_out_filename, log_callback_, config.print_process_cmd_line, false, output_files.wave_size);
+                    isa_filename, device_gtstr, livereg_out_filename, log_callback_, config.print_process_cmd_line, beLiveRegAnalysisRegType::kLiveRegTypeVgpr, output_files.wave_size);
                 if (BeUtils::IsFilePresent(livereg_out_filename.asASCIICharArray()))
                 {
                     // Store the name of livereg output file in the RGA output files metadata.
@@ -197,7 +197,7 @@ bool KcUtilsDxr::PerformLiveSgprAnalysis(const Config& config) const
             if (!livereg_out_filename.isEmpty())
             {
                 KcUtils::PerformLiveRegisterAnalysis(
-                    isa_filename, device_gtstr, livereg_out_filename, log_callback_, config.print_process_cmd_line, true, output_files.wave_size);
+                    isa_filename, device_gtstr, livereg_out_filename, log_callback_, config.print_process_cmd_line, beLiveRegAnalysisRegType::kLiveRegTypeSgpr, output_files.wave_size);
                 if (BeUtils::IsFilePresent(livereg_out_filename.asASCIICharArray()))
                 {
                     // Store the name of livereg output file in the RGA output files metadata.

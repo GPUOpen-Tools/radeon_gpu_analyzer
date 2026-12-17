@@ -22,6 +22,7 @@
 #include "common/rga_shared_utils.h"
 
 // Local.
+#include "radeon_gpu_analyzer_backend/be_analysis_engine_livereg_options.h"
 #include "radeon_gpu_analyzer_backend/be_static_isa_analyzer.h"
 #include "radeon_gpu_analyzer_backend/be_utils.h"
 
@@ -31,11 +32,6 @@
 using namespace beKA;
 
 // Static constants.
-static const std::string kShaeOptLivereg       = "analyse-liveness --arch-info";
-static const std::string kShaeOptLiveregWave64 = "--wave-size 64";
-static const std::string kShaeOptLiveregWave32 = "--wave-size 32";
-static const std::string kShaeOptLiveregSgpr   = "--reg-type sgpr";
-
 static const std::string kShaeOptCfgPerBlock       = "dump-bb-cfg";
 static const std::string kShaeOptCfgPerInstruciton = "dump-pi-cfg";
 
@@ -249,49 +245,15 @@ beKA::beStatus beKA::BeStaticIsaAnalyzer::PreprocessIsaFile(const std::string& i
     return ret;
 }
 
-beKA::beStatus beKA::BeStaticIsaAnalyzer::PerformLiveRegisterAnalysis(const gtString& isa_filename,
-                                                                      const gtString& target,
-                                                                      const gtString& output_filename,
-                                                                      beWaveSize      wave_size,
-                                                                      bool            should_print_cmd,
-                                                                      bool            is_reg_type_sgpr)
+beKA::beStatus beKA::BeStaticIsaAnalyzer::PerformLiveRegisterAnalysis(const gtString&          isa_filename,
+                                                                      const gtString&          target,
+                                                                      const gtString&          output_filename,
+                                                                      beWaveSize               wave_size,
+                                                                      bool                     should_print_cmd,
+                                                                      beLiveRegAnalysisRegType reg_type)
 {
-    std::stringstream shae_option;
-    switch (wave_size)
-    {
-    case kUnknownSize:
-        // Let Shae deduce the wave size from the disassembly.
-        shae_option << kShaeOptLivereg;
-        if (is_reg_type_sgpr)
-        {
-            shae_option << " " << kShaeOptLiveregSgpr;
-        }
-        break;
-    case kWave32:
-        // Force wave32.
-        shae_option << kShaeOptLivereg;
-        if (is_reg_type_sgpr)
-        {
-            shae_option << " " << kShaeOptLiveregSgpr;
-        }
-        shae_option << " " << kShaeOptLiveregWave32;
-        break;
-    case kWave64:
-        // Force wave64.
-        shae_option << kShaeOptLivereg;
-        if (is_reg_type_sgpr)
-        {
-            shae_option << " " << kShaeOptLiveregSgpr;
-        }
-        shae_option << " " << kShaeOptLiveregWave64;
-        break;
-    default:
-        // We shouldn't get here.
-        assert(false);
-        break;
-    }
-
-    return PerformAnalysis(isa_filename, target, output_filename, shae_option.str(), should_print_cmd);
+    const std::string analysis_engine_option = ComposeAnalysisEngineLiveRegisterAnalysisOptions(reg_type, wave_size);
+    return PerformAnalysis(isa_filename, target, output_filename, analysis_engine_option, should_print_cmd);
 }
 
 beKA::beStatus beKA::BeStaticIsaAnalyzer::GenerateControlFlowGraph(const gtString& isa_filename,

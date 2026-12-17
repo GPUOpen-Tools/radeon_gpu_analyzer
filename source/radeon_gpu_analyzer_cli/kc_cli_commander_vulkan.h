@@ -17,7 +17,7 @@ public:
     ~KcCliCommanderVulkan() = default;
 
     // Perform compilation.
-    virtual void RunCompileCommands(const Config& config, LoggingCallbackFunction callback) override;
+    virtual bool RunCompileCommands(const Config& config, LoggingCallbackFunction callback) override;
 
     // Perform post-compile actions.
     virtual bool RunPostCompileSteps(const Config& config) override;

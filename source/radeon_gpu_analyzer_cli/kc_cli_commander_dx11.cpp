@@ -199,7 +199,7 @@ void KcCliCommanderDX::ExtractISA(const std::string& device_name,
                                                      device_name,
                                                      liveRegAnalysisOutputFileName.asASCIICharArray(),
                                                      log_callback_,
-                                                     config.print_process_cmd_line, true);
+                                                     config.print_process_cmd_line, beLiveRegAnalysisRegType::kLiveRegTypeSgpr);
             }
 
             if (!config.inst_cfg_file.empty() || !config.block_cfg_file.empty())
@@ -364,7 +364,7 @@ void KcCliCommanderDX::ExtractBinary(const std::string& device_name, const Confi
 }
 
 /// Output the ISA representative of the compilation
-void KcCliCommanderDX::RunCompileCommands(const Config& config, LoggingCallBackFuncP callback)
+bool KcCliCommanderDX::RunCompileCommands(const Config& config, LoggingCallBackFuncP callback)
 {
     bool is_init_successful = Init(config, callback);
     if (is_init_successful)
@@ -379,17 +379,23 @@ void KcCliCommanderDX::RunCompileCommands(const Config& config, LoggingCallBackF
         std::vector<beKA::AnalysisData> analysis_data;
         std::vector <std::string> device_analysis_data;
 
+        // This mode can never target an AGPR-capable device; warn rather than silently no-op.
+        if (!config.agpr_livereg_analysis_file.empty())
+        {
+            std::cout << kStrWarningLiveregAgprNotSupportedForMode << kStrWarningSkipping << std::endl;
+        }
+
         // Check flags first.
         if (config.mode == RgaMode::kModeDx11 && !config.session_summary_file.empty())
         {
             std::cout << kStrErrorDx11SessionSummaryNotSupported << std::endl;
-            return;
+            return true;
         }
 
         if (config.mode == RgaMode::kModeAmdil && !config.session_summary_file.empty())
         {
             std::cout << kStrErrorAmdilSessionSummaryNotSupported << std::endl;
-            return;
+            return true;
         }
 
         if (config.mode == RgaMode::kModeDx11 && config.profile.length() == 0 && !config.dxbc_input_dx11)
@@ -397,7 +403,7 @@ void KcCliCommanderDX::RunCompileCommands(const Config& config, LoggingCallBackF
             std::stringstream log;
             log << "-p Must be specified. Check compiler target: vs_5_0, ps_5_0 etc.";
             LogCallback(log.str());
-            return;
+            return true;
         }
 
         if (config.mode != RgaMode::kModeDx11 && config.mode != RgaMode::kModeAmdil)
@@ -405,7 +411,7 @@ void KcCliCommanderDX::RunCompileCommands(const Config& config, LoggingCallBackF
             std::stringstream log;
             log << "Source language is not supported. Please use ";
             LogCallback(log.str());
-            return;
+            return true;
         }
 
         // Run FXC if required. It must be first because this is the input for the compilation. we cannot check for success.
@@ -421,7 +427,7 @@ void KcCliCommanderDX::RunCompileCommands(const Config& config, LoggingCallBackF
                 log << "FXC failed. Please check the arguments and path are correct. If path contains spaces, you need to put it in \\\"\\\" for example\n";
                 log << "-f  VsMain1 -s DXAsm -p vs_5_0 c:\\temp\\ClippingBlob.obj  --isa c:\\temp\\dxTest.isa -c tahiti --FXC \"\\\"C:\\Program Files (x86)\\Windows Kits\\8.1\\bin\\x86\\fxc.exe\\\" /E VsMain1 /T vs_5_0  /Fo c:/temp/ClippingBlob.obj c:/temp/Clipping.fx\" ";
                 LogCallback(log.str());
-                return;
+                return true;
             }
         }
 
@@ -503,6 +509,8 @@ void KcCliCommanderDX::RunCompileCommands(const Config& config, LoggingCallBackF
             }
         }
     }
+
+    return true;
 }
 
 static void LoggingCallback(const std::string& s)

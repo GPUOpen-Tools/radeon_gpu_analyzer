@@ -396,6 +396,7 @@ static bool AddOutputFiles(tinyxml2::XMLDocument& doc, tinyxml2::XMLElement* ent
         ret = ret && AddOutputFile(doc, *output, out_files.stats_file, kStrXmlNodeResUsage);
         ret = ret && AddOutputFile(doc, *output, out_files.livereg_file, kStrXmlNodeLivereg);
         ret = ret && AddOutputFile(doc, *output, out_files.livereg_sgpr_file, kStrXmlNodeLiveregSgpr);
+        ret = ret && AddOutputFile(doc, *output, out_files.livereg_agpr_file, kStrXmlNodeLiveregAgpr);
         ret = ret && AddOutputFile(doc, *output, out_files.cfg_file, kStrXmlNodeCfg);
     }
     return ret;
@@ -1307,6 +1308,18 @@ void KcXmlWriter::WriteInstruction(tinyxml2::XMLDocument& doc, tinyxml2::XMLElem
     }
 
     WriteRegisterAccess(doc, instr_element, beKA::BeIsaSpecExplorer::RegisterType::kSGPR, instruction.sgprs_access_);
+
+    if (instruction.agpr_pressure_ > 0)
+    {
+        instr_element->InsertEndChild(CreateUInt64Element(doc, kAgprPressure, instruction.agpr_pressure_));
+    }
+
+    if (instruction.agpr_allocation_ > 0)
+    {
+        instr_element->InsertEndChild(CreateUInt64Element(doc, kAgprAllocation, instruction.agpr_allocation_));
+    }
+
+    WriteRegisterAccess(doc, instr_element, beKA::BeIsaSpecExplorer::RegisterType::kAGPR, instruction.agprs_access_);
 }
 
 void KcXmlWriter::WriteInstructionSemantics(tinyxml2::XMLDocument&                            doc,
@@ -1477,8 +1490,9 @@ void KcXmlWriter::WriteRegisterAccess(tinyxml2::XMLDocument&                    
     if (reg_access.empty())
         return;
 
-    tinyxml2::XMLElement* reg_element =
-        (reg_type == beKA::BeIsaSpecExplorer::RegisterType::kSGPR) ? doc.NewElement(kSgprsAccess) : doc.NewElement(kVgprsAccess);
+    tinyxml2::XMLElement* reg_element = (reg_type == beKA::BeIsaSpecExplorer::RegisterType::kSGPR)   ? doc.NewElement(kSgprsAccess)
+                                        : (reg_type == beKA::BeIsaSpecExplorer::RegisterType::kAGPR) ? doc.NewElement(kAgprsAccess)
+                                                                                                      : doc.NewElement(kVgprsAccess);
     parent->InsertEndChild(reg_element);
 
     for (const auto& ra : reg_access)
@@ -1492,7 +1506,9 @@ void KcXmlWriter::WriteRegisterAccess(tinyxml2::XMLDocument&                    
                                       beKA::BeIsaSpecExplorer::RegisterType                  reg_type,
                                       const RgaAnalysisSummary::Instruction::RegisterAccess& reg_access)
 {
-    tinyxml2::XMLElement* reg_element = (reg_type == beKA::BeIsaSpecExplorer::RegisterType::kSGPR) ? doc.NewElement(kSgpr) : doc.NewElement(kVgpr);
+    tinyxml2::XMLElement* reg_element = (reg_type == beKA::BeIsaSpecExplorer::RegisterType::kSGPR)   ? doc.NewElement(kSgpr)
+                                        : (reg_type == beKA::BeIsaSpecExplorer::RegisterType::kAGPR) ? doc.NewElement(kAgpr)
+                                                                                                      : doc.NewElement(kVgpr);
     parent->InsertEndChild(reg_element);
 
     if (reg_access.index_ >= 0)
@@ -1579,8 +1595,10 @@ void KcXmlWriter::WriteStatistics(tinyxml2::XMLDocument& doc, tinyxml2::XMLEleme
             stats_element->InsertEndChild(elem);
         }
     };
-    write_stat_or_na(kAgprsUsed,  stats.agprs_used_);
-    write_stat_or_na(kAgprsTotal, stats.agprs_total_);
+    write_stat_or_na(kAgprsAllocationGranularity, stats.agprs_allocation_granularity_);
+    write_stat_or_na(kAgprsAllocated,             stats.agprs_allocated_);
+    write_stat_or_na(kAgprsUsed,                  stats.agprs_used_);
+    write_stat_or_na(kAgprsTotal,                 stats.agprs_total_);
 
     write_stat(kSgprsAllocated,             stats.sgprs_allocated_);
     write_stat(kSgprsUsed,                  stats.sgprs_used_);

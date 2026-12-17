@@ -130,14 +130,14 @@ public:
     // output_filename - the output file name
     // callback - callback to log messages
     // print_cmd - print command line to stdout
-    // is_reg_type_sgpr - true for sgpr analysis, default is vgpr.
-    static bool PerformLiveRegisterAnalysis(const gtString&         isa_filename,
-                                            const gtString&         target,
-                                            const gtString&         output_filename,
-                                            LoggingCallbackFunction callback,
-                                            bool                    print_cmd,
-                                            bool                    is_reg_type_sgpr = false,
-                                            beWaveSize              wave_size        = beWaveSize::kUnknownSize);
+    // reg_type - the register file to analyze (vgpr, sgpr or agpr), default is vgpr.
+    static bool PerformLiveRegisterAnalysis(const gtString&          isa_filename,
+                                            const gtString&          target,
+                                            const gtString&          output_filename,
+                                            LoggingCallbackFunction  callback,
+                                            bool                     print_cmd,
+                                            beLiveRegAnalysisRegType reg_type  = beLiveRegAnalysisRegType::kLiveRegTypeVgpr,
+                                            beWaveSize               wave_size = beWaveSize::kUnknownSize);
 
     // Performs live register analysis for the ISA in the given file, and dumps
     // the output to the given output file name.
@@ -146,12 +146,13 @@ public:
     // output_filename - the output file name
     // callback - callback to log messages
     // print_cmd - print command line to stdout
-    static bool PerformLiveRegisterAnalysis(const std::string&      isa_filename,
-                                            const std::string&      target,
-                                            const std::string&      output_filename,
-                                            LoggingCallbackFunction callback,
-                                            bool                    print_cmd,
-                                            bool                    is_reg_type_sgpr = false);
+    // reg_type - the register file to analyze (vgpr, sgpr or agpr), default is vgpr.
+    static bool PerformLiveRegisterAnalysis(const std::string&       isa_filename,
+                                            const std::string&       target,
+                                            const std::string&       output_filename,
+                                            LoggingCallbackFunction  callback,
+                                            bool                     print_cmd,
+                                            beLiveRegAnalysisRegType reg_type = beLiveRegAnalysisRegType::kLiveRegTypeVgpr);
 
     // Generates control flow graph for the given ISA.
     // isa_file_name - the disassembled ISA file name

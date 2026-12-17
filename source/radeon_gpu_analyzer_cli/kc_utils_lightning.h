@@ -75,14 +75,38 @@ public:
     static void DeleteTempFiles(const RgClOutputMetadata& output_metadata);
 
 private:
+    // Register-type-specific strings used by PerformLiveRegisterAnalysisForType().
+    struct LiveRegAnalysisStrings
+    {
+        const char* info_performing;       // e.g. "Performing live vgpr analysis for ".
+        const char* error_cannot_perform;  // e.g. "Error: failed to perform live register analysis for ".
+        const char* default_extension;     // e.g. kStrDefaultExtensionLivereg.
+    };
+
     // Parse ISA files and generate separate files that contain parsed ISA in CSV format.
     bool ParseIsaFilesToCSV(bool add_line_numbers) const;
+
+    // Shared implementation behind PerformLiveVgprAnalysis/PerformLiveSgprAnalysis/
+    // PerformLiveAgprAnalysis. AGPR is additionally device-gated.
+    bool PerformLiveRegisterAnalysisForType(const Config&                 config,
+                                            beLiveRegAnalysisRegType      reg_type,
+                                            const std::string&            base_filename,
+                                            const LiveRegAnalysisStrings& strings,
+                                            std::string RgOutputFiles::*  output_field) const;
 
     // Perform live VGPR analysis.
     bool PerformLiveVgprAnalysis(const Config& config) const;
 
     // Perform live VGPR analysis.
     bool PerformLiveSgprAnalysis(const Config& config) const;
+
+    // Perform live AGPR analysis. Skips devices without a separate AGPR register file.
+    bool PerformLiveAgprAnalysis(const Config& config) const;
+
+    // When plain --livereg was requested without an explicit --livereg-agpr, print a
+    // warning for each kernel on an AGPR-capable device that actually uses AGPRs,
+    // pointing the user at --livereg-agpr instead of running the analysis for them.
+    void WarnAboutUndetectedAgprUsage() const;
 
     // Extract program Control Flow Graph.
     bool ExtractCFG(const Config& config) const;

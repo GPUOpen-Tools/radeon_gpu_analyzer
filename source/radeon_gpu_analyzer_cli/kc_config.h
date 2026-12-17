@@ -57,6 +57,7 @@ public:
     std::string                                      isa_file;                        ///< Output ISA Text file template.
     std::string                                      livereg_analysis_file;           ///< VGPR Live register analysis output file.
     std::string                                      sgpr_livereg_analysis_file;      ///< SGPR Live register analysis output file.
+    std::string                                      agpr_livereg_analysis_file;      ///< AGPR Live register analysis output file.
     std::string                                      block_cfg_file;                  ///< Output file for per-block control flow graph.
     std::string                                      inst_cfg_file;                   ///< Output file for per-instruction control flow graph.
     std::string                                      inference_analysis_file;         ///< Output file for SPP inference (text).

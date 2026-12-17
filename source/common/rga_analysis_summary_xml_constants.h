@@ -125,6 +125,12 @@ constexpr const char* kSgprAllocation = "SgprAllocation";
 constexpr const char* kSgprsAccess    = "SgprsAccess";
 constexpr const char* kSgpr           = "Sgpr";
 
+// AGPR info.
+constexpr const char* kAgprPressure   = "AgprPressure";
+constexpr const char* kAgprAllocation = "AgprAllocation";
+constexpr const char* kAgprsAccess    = "AgprsAccess";
+constexpr const char* kAgpr           = "Agpr";
+
 // CFG.
 constexpr const char* kCfg                = "CFG";
 constexpr const char* kBranch             = "Branch";
@@ -139,6 +145,8 @@ constexpr const char* kVgprsAllocated             = "VgprsAllocated";
 constexpr const char* kVgprsUsed                  = "VgprsUsed";
 constexpr const char* kVgprsSpilled               = "VgprsSpilled";
 constexpr const char* kVgprsTotal                 = "VgprsTotal";
+constexpr const char* kAgprsAllocationGranularity = "AgprsAllocationGranularity";
+constexpr const char* kAgprsAllocated             = "AgprsAllocated";
 constexpr const char* kAgprsUsed                  = "AgprsUsed";
 constexpr const char* kAgprsTotal                 = "AgprsTotal";
 constexpr const char* kSgprsAllocated             = "SgprsAllocated";

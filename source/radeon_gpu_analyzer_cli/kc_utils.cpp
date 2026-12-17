@@ -714,26 +714,26 @@ static bool EvaluateAnalysisResult(beKA::beStatus rc, LoggingCallbackFunction ca
     return (rc == beKA::kBeStatusSuccess);
 }
 
-bool KcUtils::PerformLiveRegisterAnalysis(const gtString&         isa_filename,
-                                          const gtString&         target,
-                                          const gtString&         output_filename,
-                                          LoggingCallbackFunction callback,
-                                          bool                    print_cmd,
-                                          bool                    is_reg_type_sgpr,
-                                          beWaveSize              wave_size)
+bool KcUtils::PerformLiveRegisterAnalysis(const gtString&          isa_filename,
+                                          const gtString&          target,
+                                          const gtString&          output_filename,
+                                          LoggingCallbackFunction  callback,
+                                          bool                     print_cmd,
+                                          beLiveRegAnalysisRegType reg_type,
+                                          beWaveSize               wave_size)
 {
     // Call the backend.
-    beKA::beStatus rc = beKA::BeStaticIsaAnalyzer::PerformLiveRegisterAnalysis(isa_filename, target, output_filename, wave_size, print_cmd, is_reg_type_sgpr);
+    beKA::beStatus rc = beKA::BeStaticIsaAnalyzer::PerformLiveRegisterAnalysis(isa_filename, target, output_filename, wave_size, print_cmd, reg_type);
 
     return EvaluateAnalysisResult(rc, callback);
 }
 
-bool KcUtils::PerformLiveRegisterAnalysis(const std::string&      isa_filename,
-                                          const std::string&      target,
-                                          const std::string&      output_filename,
-                                          LoggingCallbackFunction callback,
-                                          bool                    print_cmd,
-                                          bool                    is_reg_type_sgpr)
+bool KcUtils::PerformLiveRegisterAnalysis(const std::string&       isa_filename,
+                                          const std::string&       target,
+                                          const std::string&       output_filename,
+                                          LoggingCallbackFunction  callback,
+                                          bool                     print_cmd,
+                                          beLiveRegAnalysisRegType reg_type)
 {
     // Convert the arguments to gtString.
     gtString isa_name_gtstr;
@@ -744,7 +744,7 @@ bool KcUtils::PerformLiveRegisterAnalysis(const std::string&      isa_filename,
     target_gtstr << target.c_str();
 
     // Invoke the routine.
-    return PerformLiveRegisterAnalysis(isa_name_gtstr, target_gtstr, output_filename_gtstr, callback, print_cmd, is_reg_type_sgpr);
+    return PerformLiveRegisterAnalysis(isa_name_gtstr, target_gtstr, output_filename_gtstr, callback, print_cmd, reg_type);
 }
 
 bool KcUtils::GenerateControlFlowGraph(const gtString&         isa_file_name,
@@ -2104,6 +2104,12 @@ bool KcUtils::GenerateKernelSummary(const std::string&          target,
     {
         ret = beKA::BeAnalysisSummaryUtils::ParseKernelRegisterFile(
             beKA::BeIsaSpecExplorer::RegisterType::kSGPR, output_files.livereg_sgpr_file, summary.instructions_, summary.stats_);
+    }
+
+    if (ret && !output_files.livereg_agpr_file.empty())
+    {
+        ret = beKA::BeAnalysisSummaryUtils::ParseKernelRegisterFile(
+            beKA::BeIsaSpecExplorer::RegisterType::kAGPR, output_files.livereg_agpr_file, summary.instructions_, summary.stats_);
     }
 
     if (ret && !output_files.cfg_file.empty())

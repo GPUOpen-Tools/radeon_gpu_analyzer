@@ -60,6 +60,12 @@ beKA::beStatus KcCliBinaryAnalysis::DisassembleCodeObject(const Config& config, 
             {
             case beKA::beStatus::kBeStatusRayTracingCodeObjMetaDataSuccess:
             {
+                // This mode can never target an AGPR-capable device; warn rather than silently no-op.
+                if (!config.agpr_livereg_analysis_file.empty())
+                {
+                    std::cout << kStrWarningLiveregAgprNotSupportedForMode << kStrWarningSkipping << std::endl;
+                }
+
                 target_device_                           = amdpal_pipeline_md.device;
                 CmpilerPaths compiler_paths              = {config.compiler_bin_path, config.compiler_inc_path, config.compiler_lib_path};
                 bool         verbose                     = config.print_process_cmd_line;
@@ -73,6 +79,12 @@ beKA::beStatus KcCliBinaryAnalysis::DisassembleCodeObject(const Config& config, 
             }
             case beKA::beStatus::kBeStatusGraphicsCodeObjMetaDataSuccess:
             {
+                // This mode can never target an AGPR-capable device; warn rather than silently no-op.
+                if (!config.agpr_livereg_analysis_file.empty())
+                {
+                    std::cout << kStrWarningLiveregAgprNotSupportedForMode << kStrWarningSkipping << std::endl;
+                }
+
                 auto api = beProgramBuilderBinary::GetApiFromPipelineMetadata(amdpal_pipeline_md);
                 switch (api)
                 {
@@ -121,7 +133,8 @@ beKA::beStatus KcCliBinaryAnalysis::DisassembleCodeObject(const Config& config, 
                     bool         is_line_correlation_enabled = config.is_line_numbers_required;
                     disassembly_strategy_                    = std::make_unique<KcCliLlvmObjdumpComputeStrategy>(
                         binary_codeobj_file_, target_device_, compiler_paths, is_line_correlation_enabled, verbose, amdhsa_kernels_md);
-                    analysis_strategy_ = std::make_unique<KcCliComputeBinaryAnalysisStrategy>(binary_codeobj_file_, log_callback_);
+                    analysis_strategy_ =
+                        std::make_unique<KcCliComputeBinaryAnalysisStrategy>(binary_codeobj_file_, log_callback_, amdhsa_kernels_md);
                     status             = beKA::beStatus::kBeStatusSuccess;
                 }
                 break;
@@ -206,7 +219,8 @@ beKA::beStatus KcCliBinaryAnalysis::IsBinaryInputValid(const Config& config) con
 
     // Determine if an input file is required.
     bool is_input_file_required = (!config.isa_file.empty() || !config.analysis_file.empty() || !config.livereg_analysis_file.empty() ||
-                                   !config.sgpr_livereg_analysis_file.empty() || !config.block_cfg_file.empty() || !config.inst_cfg_file.empty());
+                                   !config.sgpr_livereg_analysis_file.empty() || !config.agpr_livereg_analysis_file.empty() ||
+                                   !config.block_cfg_file.empty() || !config.inst_cfg_file.empty());
 
     if (is_input_file_required)
     {

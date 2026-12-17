@@ -28,7 +28,7 @@ public:
 
     virtual bool  PrintAsicList(const Config&) override;
 
-    virtual void RunCompileCommands(const Config& config, LoggingCallbackFunction callback) override;
+    virtual bool RunCompileCommands(const Config& config, LoggingCallbackFunction callback) override;
 
 private:
     // Create glc stats file.

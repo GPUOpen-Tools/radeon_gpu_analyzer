@@ -1,12 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
   RGA Analysis Summary XML Schema Definition
-  Schema version: 1.0.9
+  Schema version: 1.0.10
 
-  This schema describes the XML output produced by:
-      rga -s bin  --session-summary <file> [--include-target-metadata] <input.co>
-      rga -s opencl --session-summary <file> <input.cl>
-      rga -s vk    --session-summary <file> <pipeline>
+  This schema describes the XML output produced by the "session-summary" (and
+  optionally "include-target-metadata") CLI option, e.g.:
+      rga -s bin    [session-summary <file>] [include-target-metadata] <input.co>
+      rga -s opencl [session-summary <file>] <input.cl>
+      rga -s vk     [session-summary <file>] <pipeline>
+  (each flag above is prefixed with two hyphens on the actual command line;
+  omitted here only because XML comments cannot contain two consecutive hyphens)
 
   Root element: RgaAnalysisOutput
   Namespace:    (none)
@@ -51,7 +54,7 @@
       <xs:element name="SchemaVersion" type="xs:string">
         <xs:annotation>
           <xs:documentation>
-            Schema version string (e.g. "1.0.9"). Consumers should
+            Schema version string (e.g. "1.0.10"). Consumers should
             verify this matches the version they expect before parsing.
           </xs:documentation>
         </xs:annotation>
@@ -355,6 +358,8 @@
         - FunctionalGroup, FunctionalSubGroups, InstructionDescription, VgprPressure,
           VgprAllocation, VgprsAccess, SgprPressure, SgprAllocation, SgprsAccess are
           absent in VkOffline/LLPC mode (ISA metadata not available).
+        - AgprPressure, AgprAllocation, AgprsAccess are additionally absent on
+          targets without a separate AGPR register file.
       </xs:documentation>
     </xs:annotation>
     <xs:all>
@@ -431,6 +436,17 @@
         </xs:annotation>
       </xs:element>
       <xs:element name="SgprsAccess"            type="RegisterAccessListType" minOccurs="0"/>
+      <xs:element name="AgprPressure"           type="xs:unsignedLong" minOccurs="0">
+        <xs:annotation>
+          <xs:documentation>Number of live AGPRs at this instruction. Absent on targets without a separate AGPR register file.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="AgprAllocation"         type="xs:unsignedLong" minOccurs="0">
+        <xs:annotation>
+          <xs:documentation>Number of AGPRs allocated at this instruction. Absent on targets without a separate AGPR register file.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="AgprsAccess"            type="RegisterAccessListType" minOccurs="0"/>
     </xs:all>
   </xs:complexType>
 
@@ -563,15 +579,17 @@
   <xs:complexType name="RegisterAccessListType">
     <xs:annotation>
       <xs:documentation>
-        A list of individual register accesses. Used for both VgprsAccess
-        (containing Vgpr elements) and SgprsAccess (containing Sgpr elements).
-        Both element names share the same structure, defined by RegisterAccessEntryType.
+        A list of individual register accesses. Used for VgprsAccess (containing
+        Vgpr elements), SgprsAccess (containing Sgpr elements), and AgprsAccess
+        (containing Agpr elements). All three element names share the same
+        structure, defined by RegisterAccessEntryType.
       </xs:documentation>
     </xs:annotation>
     <xs:sequence>
       <xs:choice minOccurs="0" maxOccurs="unbounded">
         <xs:element name="Vgpr" type="RegisterAccessEntryType"/>
         <xs:element name="Sgpr" type="RegisterAccessEntryType"/>
+        <xs:element name="Agpr" type="RegisterAccessEntryType"/>
       </xs:choice>
     </xs:sequence>
   </xs:complexType>
@@ -823,6 +841,22 @@
           <xs:documentation>
             Total VGPRs available on the target device (hardcoded to 256).
             Useful for computing the maximum occupancy.
+          </xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="AgprsAllocationGranularity" type="UInt64OrNAType">
+        <xs:annotation>
+          <xs:documentation>
+            Allocation granularity for AGPRs; AgprsAllocated is always a
+            multiple of this value. "N/A" on architectures without an AGPR file.
+          </xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="AgprsAllocated"             type="UInt64OrNAType">
+        <xs:annotation>
+          <xs:documentation>
+            Number of AGPRs allocated by the compiler for this kernel. "N/A" on
+            architectures without an AGPR file.
           </xs:documentation>
         </xs:annotation>
       </xs:element>

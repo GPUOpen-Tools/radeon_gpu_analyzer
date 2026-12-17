@@ -50,6 +50,7 @@ static const char* kStrXmlNodeCsvIsa            = "CSV_ISA";
 static const char* kStrXmlNodeResUsage          = "ResourceUsage";
 static const char* kStrXmlNodeLivereg           = "LiveReg";
 static const char* kStrXmlNodeLiveregSgpr       = "LiveRegSgpr";
+static const char* kStrXmlNodeLiveregAgpr       = "LiveRegAgpr";
 static const char* kStrXmlNodeCfg               = "CFG";
 static const char* kStrXmlNodePipeline          = "Pipeline";
 static const char* kStrXmlNodeStage             = "Stage";

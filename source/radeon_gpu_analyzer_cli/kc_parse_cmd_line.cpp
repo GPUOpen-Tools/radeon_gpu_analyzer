@@ -89,6 +89,8 @@ static const char* kStrOptionLivereg       = "livereg";
 static const char* kStrDescriptionLivereg  = "Path to live register analysis output file(s).";
 static const char* kStrOptionSgpr          = "livereg-sgpr";
 static const char* kStrDescriptionSgpr     = "Path to live register sgpr analysis output file(s).";
+static const char* kStrOptionAgpr          = "livereg-agpr";
+static const char* kStrDescriptionAgpr     = "Path to live register agpr analysis output file(s).";
 static const char* kStrOptionCfg           = "cfg";
 static const char* kStrDescriptionCfg      = "Path to per-block control flow graph output file(s).";
 static const char* kStrOptionCfgI          = "cfg-i";
@@ -150,6 +152,7 @@ bool ParseCmdLine(int argc, char* argv[], Config& config)
             (kStrOptionIsa, kStrDescriptionIsa, po::value<std::string>(config.isa_file))
             (kStrOptionLivereg, kStrDescriptionLivereg, po::value<std::string>(config.livereg_analysis_file))
             (kStrOptionSgpr, kStrDescriptionSgpr, po::value<std::string>(config.sgpr_livereg_analysis_file))
+            (kStrOptionAgpr, kStrDescriptionAgpr, po::value<std::string>(config.agpr_livereg_analysis_file))
             (kStrOptionCfg, kStrDescriptionCfg, po::value<std::string>(config.block_cfg_file))
             (kStrOptionCfgI, kStrDescriptionCfgI, po::value<std::string>(config.inst_cfg_file))
             (kStrOptionSourceKind, kStrDescriptionSourceKind, po::value<std::string>(config.source_kind))
@@ -636,6 +639,12 @@ bool ParseCmdLine(int argc, char* argv[], Config& config)
             config.sgpr_livereg_analysis_file = kStrDefaultFilenameLiveregSgpr;
         }
 
+        // Set the default agpr livereg output file name if not provided by a user.
+        if (result.count("livereg-agpr") && config.agpr_livereg_analysis_file.empty())
+        {
+            config.agpr_livereg_analysis_file = kStrDefaultFilenameLiveregAgpr;
+        }
+
         if (result.count("no-suffix-bin") > 0)
         {
             config.should_avoid_binary_suffix = true;
@@ -664,6 +673,7 @@ bool ParseCmdLine(int argc, char* argv[], Config& config)
                  !config.isa_file.empty() ||
                  !config.livereg_analysis_file.empty() ||
                  !config.sgpr_livereg_analysis_file.empty() ||
+                 !config.agpr_livereg_analysis_file.empty() ||
                  !config.binary_output_file.empty() ||
                  !config.metadata_file.empty() ||
                  !config.block_cfg_file.empty() ||
@@ -1145,6 +1155,7 @@ bool ParseCmdLine(int argc, char* argv[], Config& config)
                 (kStrOptionIsa, kStrDescriptionIsa, po::value<std::string>())
                 (kStrOptionLivereg, kStrDescriptionLivereg, po::value<std::string>())
                 (kStrOptionSgpr, kStrDescriptionSgpr, po::value<std::string>())
+                (kStrOptionAgpr, kStrDescriptionAgpr, po::value<std::string>())
                 (kStrOptionCfg, kStrDescriptionCfg, po::value<std::string>())
                 (kStrOptionCfgI, kStrDescriptionCfgI, po::value<std::string>())
                 (kStrOptionSourceKind, kStrDescriptionSourceKind, po::value<std::string>())

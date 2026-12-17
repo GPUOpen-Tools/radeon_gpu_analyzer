@@ -34,6 +34,7 @@ static const char* kStrErrorLiveregSgprWithoutIsa = "Error: cannot perform live 
 static const char* kStrErrorCfgWithoutIsa         = "Error: cannot generate control flow graph without generating ISA disassembly (use --isa option).";
 static const char* kStrErrorCannotPerformLiveregAnalysis     = "Error: failed to perform live register analysis for ";
 static const char* kStrErrorCannotPerformLiveregAnalysisSgpr = "Error: failed to perform live sgpr analysis for ";
+static const char* kStrErrorCannotPerformLiveregAnalysisAgpr = "Error: failed to perform live agpr analysis for ";
 static const char* kStrErrorCannotGenerateCfg                = "Error: failed to generate control-flow graph for ";
 static const char* kStrErrorCannotExtractBinaries            = "Error: failed to extract binaries";
 static const char* kStrErrorCannotExtractMetadata            = "Error: failed to extract meta-data";
@@ -74,12 +75,19 @@ static const char* kStrWarningPso2                = " Use --pso option to provid
 static const char* kStrWarningPsoGraphics         = ".gpso (graphics)";
 static const char* kStrWarningPsoCompute          = ".cpso (compute)";
 static const char* kStrWarningPso3                = " pipeline state input file.\n";
+static const char* kStrWarningLiveregAgprNotSupportedForDevice = "Warning: ";
+static const char* kStrWarningLiveregAgprNotSupportedForDeviceSuffix =
+    " does not have a separate AGPR register file - skipping AGPR live register analysis.";
+static const char* kStrWarningLiveregAgprNotSupportedForMode    = "Warning: AGPR live register analysis is not supported in this mode ";
+static const char* kStrWarningAgprUsageDetected                 = "Warning: AGPR usage detected for ";
+static const char* kStrWarningAgprUsageDetectedSuffix = " - pass --livereg-agpr to generate an AGPR live register analysis report.";
 
 // Info.
 static const char* kStrInfoVulkanUsingCustomIcdFile      = "Info: forcing the Vulkan runtime to load a custom ICD: ";
 static const char* kStrInfoGeneratingVersionInfoFile     = "Generating version info header in file: ";
 static const char* kStrInfoPerformingLiveregAnalysisVgpr = "Performing live vgpr analysis for ";
 static const char* kStrInfoPerformingLiveregAnalysisSgpr = "Performing live sgpr analysis for ";
+static const char* kStrInfoPerformingLiveregAnalysisAgpr = "Performing live agpr analysis for ";
 static const char* kStrInfoPerformingStallAnalysis1      = "Performing stall analysis for ";
 static const char* kStrInfoPerformingAnalysis2           = " shader...";
 static const char* kStrInfoContructingPerBlockCfg1       = "Generating per-block control-flow graph for ";
@@ -115,6 +123,7 @@ static const char* kStrDefaultExtensionAmdil          = "amdil";
 static const char* kStrDefaultExtensionLlvmir         = "llvmir";
 static const char* kStrDefaultExtensionLivereg        = "livereg";
 static const char* kStrDefaultExtensionLiveregSgpr    = "livereg_sgpr";
+static const char* kStrDefaultExtensionLiveregAgpr    = "livereg_agpr";
 static const char* kStrDefaultExtensionImage          = "png";
 static const char* kStrDefaultExtensionText           = "txt";
 static const char* KC_STR_DEFAULT_CFG_SUFFIX          = "cfg";
@@ -129,6 +138,7 @@ static const char* kStrDefaultExtensionRawDisassembly = "raw";
 // Default file names.
 static const char* kStrDefaultFilenameLivereg              = "livereg";
 static const char* kStrDefaultFilenameLiveregSgpr          = "livereg_sgpr";
+static const char* kStrDefaultFilenameLiveregAgpr           = "livereg_agpr";
 static const char* kStrDefaultFilenameIl                   = "il";
 static const char* kStrDefaultFilenameIsa                  = "isa";
 static const char* kStrDefaultFilenameBin                  = "bin";

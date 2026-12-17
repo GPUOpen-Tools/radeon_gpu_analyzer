@@ -422,7 +422,8 @@ beKA::beStatus KcCLICommanderLightning::CompileOpenCL(const Config& config, cons
 
             // Disassemble binary to ISA text.
             if (!config.isa_file.empty() || !config.analysis_file.empty() || !config.livereg_analysis_file.empty() ||
-                !config.sgpr_livereg_analysis_file.empty() || !config.block_cfg_file.empty() || !config.inst_cfg_file.empty())
+                !config.sgpr_livereg_analysis_file.empty() || !config.agpr_livereg_analysis_file.empty() || !config.block_cfg_file.empty() ||
+                !config.inst_cfg_file.empty())
             {
                 LogPreStep(kStrInfoExtractingIsaForDevice, device);
                 current_status =
@@ -510,6 +511,20 @@ beKA::beStatus KcCLICommanderLightning::DisassembleBinary(const std::string& bin
         {
             status = SplitISA(binFileName, out_isa_text, userIsaFileName, rgaDevice, kernel, md.kernel_names) ? beKA::kBeStatusSuccess
                                                                                                               : beKA::kBeStatusLightningSplitIsaFailed;
+
+            if (status == beKA::kBeStatusSuccess)
+            {
+                // Metadata is already parsed here regardless of --analysis; reuse it to
+                // record each kernel's AGPR usage for the --livereg auto-trigger decision.
+                for (const auto& kernel_props : md.props_map)
+                {
+                    auto output_md_it = output_metadata_.find({rgaDevice, kernel_props.first});
+                    if (output_md_it != output_metadata_.end())
+                    {
+                        output_md_it->second.num_agprs_used = kernel_props.second.work_item_num_agprs;
+                    }
+                }
+            }
         }
     }
     else
@@ -523,7 +538,7 @@ beKA::beStatus KcCLICommanderLightning::DisassembleBinary(const std::string& bin
     return status;
 }
 
-void KcCLICommanderLightning::RunCompileCommands(const Config& config, LoggingCallbackFunction)
+bool KcCLICommanderLightning::RunCompileCommands(const Config& config, LoggingCallbackFunction)
 {
     if (!config.session_summary_file.empty())
     {
@@ -537,6 +552,7 @@ void KcCLICommanderLightning::RunCompileCommands(const Config& config, LoggingCa
     {
         util.RunPostProcessingSteps(config, compiler_paths_);
     }
+    return status;
 }
 
 beKA::beStatus KcCLICommanderLightning::AdjustBinaryFileName(const Config& config, const std::string& device, std::string& bin_filename)

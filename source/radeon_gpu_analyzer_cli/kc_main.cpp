@@ -136,7 +136,7 @@ int main(int argc, char* argv[])
         {
         case Config::kCompile:
         case Config::kGenTemplateFile:
-            commander->RunCompileCommands(config, LoggingCallback);
+            status = status && commander->RunCompileCommands(config, LoggingCallback);
             // Perform post-compile steps
             commander->RunPostCompileSteps(config);
             break;
@@ -171,5 +171,5 @@ int main(int argc, char* argv[])
     }
 
     Shutdown();
-    return 0;
+    return status ? 0 : 1;
 }

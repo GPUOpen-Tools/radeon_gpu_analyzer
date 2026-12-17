@@ -40,8 +40,8 @@ public:
     // This function is also used by legacy cl mode.
     bool ListEntriesOpenclOffline(const Config& config, LoggingCallbackFunction callback);
 
-    // Perform compilation steps.
-    void RunCompileCommands(const Config& config, LoggingCallbackFunction callback) override;
+    // Perform compilation steps. Returns whether all requested devices compiled successfully.
+    bool RunCompileCommands(const Config& config, LoggingCallbackFunction callback) override;
 
     // Perform post-compile actions.
     bool RunPostCompileSteps(const Config& config) override;

@@ -42,6 +42,7 @@ namespace beKA
     static const char  kStrColonDelimiter           = ':';
     static const char* kStrVgprPrefix               = "v";
     static const char* kStrSgprPrefix               = "s";
+    static const char* kStrAgprPrefix               = "a";
     static const char* kShaeDelimiter               = "|";
     static const char* kShaeLabel                   = "label_";
     static const char* kShaeLabel2                  = "label__";
@@ -52,14 +53,17 @@ namespace beKA
     static const char* kStrSuffixE64Dpp             = "_e64_dpp";
     static const char* kStrVgprsTotal               = "VGPRs total:";
     static const char* kStrSgprsTotal               = "SGPRs total:";
+    static const char* kStrAgprsTotal               = "AGPRs total:";
     static const char* kStrVgprsGranularity         = "VGPR allocation granularity:";
     static const char* kStrSgprsGranularity         = "SGPR allocation granularity:";
+    static const char* kStrAgprsGranularity         = "AGPR allocation granularity:";
     static const char* kStrRegUsedAndAllocated      = "Maximum";
     static const char* kStrRegUsed                  = "used";
     static const char* kStrRegAllocatedByHw         = "allocated by HW:";
     static const char* kStrRegAllocated             = "allocated :";
     static const char* kStrNoVgprsUsed              = "No VGPRs used";
     static const char* kStrNoSgprsUsed              = "No SGPRs used";
+    static const char* kStrNoAgprsUsed              = "No AGPRs used";
     static const char  kShaeReadWriteAccess         = 'x';
     static const char  kShaeReadAccess              = 'v';
     static const char  kShaeWriteAccess             = '^';
@@ -706,6 +710,71 @@ namespace beKA
         return is_sgprs_total || is_no_sgprs_used;
     }
 
+    static bool GetAgprArchInformation(RgaAnalysisSummary::Statistics& stats, const std::vector<std::string>& reg_file_lines)
+    {
+        bool is_agprs_total              = false;
+        bool is_agprs_granularity        = false;
+        bool is_agprs_used_and_allocated = false;
+        bool is_no_agprs_used            = false;
+
+        for (const auto& line : reg_file_lines)
+        {
+            std::string trimmed = BeUtils::TrimLeadingAndTrailingWhitespace(line);
+            if (trimmed.rfind(kStrAgprsTotal, 0) == 0)
+            {
+                size_t pos = trimmed.find(':', std::strlen(kStrAgprsTotal) - 1);
+                if (pos != std::string::npos)
+                {
+                    stats.agprs_total_ = std::stoull(trimmed.substr(pos + 1));
+                    is_agprs_total     = true;
+                }
+            }
+            else if (trimmed.rfind(kStrAgprsGranularity, 0) == 0)
+            {
+                size_t pos = trimmed.find(':', std::strlen(kStrAgprsGranularity) - 1);
+                if (pos != std::string::npos)
+                {
+                    stats.agprs_allocation_granularity_ = std::stoull(trimmed.substr(pos + 1));
+                    is_agprs_granularity                = true;
+                }
+            }
+            else if (trimmed.rfind(kStrRegUsedAndAllocated, 0) == 0)
+            {
+                size_t used_pos  = trimmed.find(kStrRegUsed);
+                size_t comma_pos = trimmed.find(',');
+                size_t alloc_pos = trimmed.find(kStrRegAllocatedByHw);
+
+                if (used_pos != std::string::npos && alloc_pos != std::string::npos)
+                {
+                    std::string used_str  = trimmed.substr(used_pos + std::strlen(kStrRegUsed), comma_pos - (used_pos + std::strlen(kStrRegUsed)));
+                    std::string alloc_str = trimmed.substr(alloc_pos + std::strlen(kStrRegAllocatedByHw));
+
+                    stats.agprs_used_           = std::stoull(used_str);
+                    stats.agprs_allocated_      = std::stoull(alloc_str);
+                    is_agprs_used_and_allocated = true;
+                }
+            }
+            else if (trimmed.find(kStrNoAgprsUsed) != std::string::npos)
+            {
+                is_no_agprs_used = true;
+            }
+        }
+
+        if (is_no_agprs_used)
+        {
+            // Unlike vgprs_used_/sgprs_used_ (which default to 0), agprs_used_/
+            // agprs_allocated_ default to kValueNa, since AGPRs don't exist on every
+            // device. This function only runs when AGPR analysis was actually
+            // performed (i.e. on an AGPR-capable device), so zero usage here means a
+            // real "0", not "not applicable" -- set it explicitly rather than leaving
+            // the inherited N/A default.
+            stats.agprs_used_      = 0;
+            stats.agprs_allocated_ = 0;
+        }
+
+        return (is_agprs_total && is_agprs_granularity && is_agprs_used_and_allocated) || is_no_agprs_used;
+    }
+
     std::pair<uint64_t, uint64_t> GetRegisterPressureAndAllocation(uint64_t used, uint64_t granularity)
     {
         uint64_t allocated = 0;
@@ -726,8 +795,12 @@ namespace beKA
     {
         if (instruction != nullptr)
         {
-            auto&      register_access = (reg_type == beKA::BeIsaSpecExplorer::RegisterType::kSGPR) ? instruction->sgprs_access_ : instruction->vgprs_access_;
-            const auto kStrRegisterPrefix = (reg_type == beKA::BeIsaSpecExplorer::RegisterType::kSGPR) ? kStrSgprPrefix : kStrVgprPrefix;
+            auto& register_access = (reg_type == beKA::BeIsaSpecExplorer::RegisterType::kSGPR) ? instruction->sgprs_access_
+                                     : (reg_type == beKA::BeIsaSpecExplorer::RegisterType::kAGPR) ? instruction->agprs_access_
+                                                                                                   : instruction->vgprs_access_;
+            const auto kStrRegisterPrefix = (reg_type == beKA::BeIsaSpecExplorer::RegisterType::kSGPR) ? kStrSgprPrefix
+                                             : (reg_type == beKA::BeIsaSpecExplorer::RegisterType::kAGPR) ? kStrAgprPrefix
+                                                                                                           : kStrVgprPrefix;
 
             for (int j = 0; j < static_cast<int>(reg_access_raw_str.size()); ++j)
             {
@@ -766,6 +839,36 @@ namespace beKA
         }
     }
 
+    // Computes this instruction's pressure/allocation for reg_type from num_live_registers,
+    // and stores both it and the parsed per-register access string on the instruction.
+    static void ApplyRegisterPressure(beKA::BeIsaSpecExplorer::RegisterType    reg_type,
+                                      const RgaAnalysisSummary::Statistics&    stats,
+                                      uint64_t                                 num_live_registers,
+                                      const std::string&                      access_string,
+                                      RgaAnalysisSummary::InstructionPtr       instruction)
+    {
+        uint64_t granularity = (reg_type == beKA::BeIsaSpecExplorer::RegisterType::kSGPR)   ? stats.sgprs_allocation_granularity_
+                               : (reg_type == beKA::BeIsaSpecExplorer::RegisterType::kAGPR) ? stats.agprs_allocation_granularity_
+                                                                                             : stats.vgprs_allocation_granularity_;
+        const auto& reg = GetRegisterPressureAndAllocation(num_live_registers, granularity);
+        switch (reg_type)
+        {
+        case beKA::BeIsaSpecExplorer::RegisterType::kSGPR:
+            instruction->sgpr_pressure_   = reg.first;
+            instruction->sgpr_allocation_ = reg.second;
+            break;
+        case beKA::BeIsaSpecExplorer::RegisterType::kAGPR:
+            instruction->agpr_pressure_   = reg.first;
+            instruction->agpr_allocation_ = reg.second;
+            break;
+        default:
+            instruction->vgpr_pressure_   = reg.first;
+            instruction->vgpr_allocation_ = reg.second;
+            break;
+        }
+        ParseRegisterAccessString(access_string, reg_type, instruction);
+    }
+
     bool BeAnalysisSummaryUtils::ParseKernelRegisterFile(beKA::BeIsaSpecExplorer::RegisterType reg_type,
                                                          const std::string&                    filename,
                                                          Instructions&                         instructions,
@@ -774,8 +877,21 @@ namespace beKA
         std::vector<std::string> reg_file_lines;
         bool                     ret = ReadFile(filename, reg_file_lines);
 
-        ret = ret && (reg_type == beKA::BeIsaSpecExplorer::RegisterType::kSGPR) ? GetSgprArchInformation(stats, reg_file_lines)
-                                                                                : GetVgprArchInformation(stats, reg_file_lines);
+        if (ret)
+        {
+            switch (reg_type)
+            {
+            case beKA::BeIsaSpecExplorer::RegisterType::kSGPR:
+                ret = GetSgprArchInformation(stats, reg_file_lines);
+                break;
+            case beKA::BeIsaSpecExplorer::RegisterType::kAGPR:
+                ret = GetAgprArchInformation(stats, reg_file_lines);
+                break;
+            default:
+                ret = GetVgprArchInformation(stats, reg_file_lines);
+                break;
+            }
+        }
 
         if (ret)
         {
@@ -811,22 +927,7 @@ namespace beKA
                             std::string opcode               = BeUtils::SubstringBeforeFirst(reg_file_instruction, kStrWhitespaceChars);
                             if (AreOpcodesEqual(RgaSharedUtils::ToLower(instruction->opcode_), opcode))
                             {
-                                const auto& reg = GetRegisterPressureAndAllocation(std::stoull(num_live_registers),
-                                                                                   (reg_type == beKA::BeIsaSpecExplorer::RegisterType::kSGPR)
-                                                                                       ? stats.sgprs_allocation_granularity_
-                                                                                       : stats.vgprs_allocation_granularity_);
-                                if (reg_type == beKA::BeIsaSpecExplorer::RegisterType::kSGPR)
-                                {
-                                    instruction->sgpr_pressure_   = reg.first;
-                                    instruction->sgpr_allocation_ = reg.second;
-                                    ParseRegisterAccessString(parts[2], reg_type, instruction);
-                                }
-                                else
-                                {
-                                    instruction->vgpr_pressure_   = reg.first;
-                                    instruction->vgpr_allocation_ = reg.second;
-                                    ParseRegisterAccessString(parts[2], reg_type, instruction);
-                                }
+                                ApplyRegisterPressure(reg_type, stats, std::stoull(num_live_registers), parts[2], instruction);
                             }
                             else
                             {
@@ -840,22 +941,7 @@ namespace beKA
                                     opcode                              = BeUtils::SubstringBeforeFirst(remove_label_text, kStrWhitespaceChars);
                                     if (AreOpcodesEqual(RgaSharedUtils::ToLower(instruction->opcode_), opcode))
                                     {
-                                        const auto& reg = GetRegisterPressureAndAllocation(std::stoull(num_live_registers),
-                                                                                           (reg_type == beKA::BeIsaSpecExplorer::RegisterType::kSGPR)
-                                                                                               ? stats.sgprs_allocation_granularity_
-                                                                                               : stats.vgprs_allocation_granularity_);
-                                        if (reg_type == beKA::BeIsaSpecExplorer::RegisterType::kSGPR)
-                                        {
-                                            instruction->sgpr_pressure_   = reg.first;
-                                            instruction->sgpr_allocation_ = reg.second;
-                                            ParseRegisterAccessString(parts[2], reg_type, instruction);
-                                        }
-                                        else
-                                        {
-                                            instruction->vgpr_pressure_   = reg.first;
-                                            instruction->vgpr_allocation_ = reg.second;
-                                            ParseRegisterAccessString(parts[2], reg_type, instruction);
-                                        }
+                                        ApplyRegisterPressure(reg_type, stats, std::stoull(num_live_registers), parts[2], instruction);
                                     }
                                     else
                                     {
@@ -1186,11 +1272,22 @@ namespace beKA
             stats.vgprs_used_    = std::max(stats.vgprs_used_, statistics.num_vgprs_used);
             stats.vgprs_spilled_ = statistics.num_vgpr_spills;
 
-            // AGPR counts from the stats file.
+            // AGPR counts may already be set from --livereg-agpr's own parse
+            // (GetAgprArchInformation); unlike vgpr/sgpr, N/A is a valid value here
+            // (devices without AGPRs), so a plain max() would wrongly let either
+            // source's N/A stomp a real value from the other. Prefer whichever side
+            // has a real value, and max() them when both do.
             static_assert(beKA::kCalValue64Na == RgaAnalysisSummary::Statistics::kValueNa,
                           "beKA::kCalValue64Na must match RgaAnalysisSummary::Statistics::kValueNa");
-            stats.agprs_used_  = statistics.num_agprs_used;
-            stats.agprs_total_ = statistics.num_agprs_available;
+            auto merge_agpr_count = [](uint64_t current, uint64_t incoming) {
+                if (current == beKA::kCalValue64Na)
+                {
+                    return incoming;
+                }
+                return (incoming == beKA::kCalValue64Na) ? current : std::max(current, incoming);
+            };
+            stats.agprs_used_  = merge_agpr_count(stats.agprs_used_, statistics.num_agprs_used);
+            stats.agprs_total_ = merge_agpr_count(stats.agprs_total_, statistics.num_agprs_available);
 
             // Max of used sgpr registers per the sgpr file and the stats file.
             stats.sgprs_used_    = std::max(stats.sgprs_used_, statistics.num_sgprs_used);

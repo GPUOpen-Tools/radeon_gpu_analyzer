@@ -23,7 +23,8 @@ public:
 
     // RunCompileCommands function is called as such mostly for legacy reasons.
     // This function has no compiling step. It generates disassembly, and post-processing analyses.
-    virtual void RunCompileCommands(const Config& config, LoggingCallbackFunction callback) override;
+    // Returns whether all input binaries were analyzed successfully.
+    virtual bool RunCompileCommands(const Config& config, LoggingCallbackFunction callback) override;
 
     // Perform post-compile actions.
     virtual bool RunPostCompileSteps(const Config& config) override;

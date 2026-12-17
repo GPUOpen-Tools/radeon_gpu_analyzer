@@ -33,7 +33,7 @@ public:
     void ListAdapters(Config& config, LoggingCallbackFunction callback) override;
 
     // Perform the compilation.
-    void RunCompileCommands(const Config& config, LoggingCallbackFunction callback);
+    bool RunCompileCommands(const Config& config, LoggingCallbackFunction callback);
 
     // Print the list of supported targets.
     virtual bool PrintAsicList(const Config& config) override;

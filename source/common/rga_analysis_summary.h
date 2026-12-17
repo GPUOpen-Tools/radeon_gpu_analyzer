@@ -25,7 +25,7 @@
 struct RgaAnalysisSummary
 {
     // Schema version for XML serialization.
-    static constexpr const char* kSchemaVersion = "1.0.9";
+    static constexpr const char* kSchemaVersion = "1.0.10";
 
     // Target architecture metadata.
     struct TargetArchitectureMetadata
@@ -182,6 +182,12 @@ struct RgaAnalysisSummary
         uint64_t sgpr_allocation_ = 0;
         // Detailed SGPR access information.
         std::vector<RegisterAccess> sgprs_access_;
+        // AGPR pressure at this instruction.
+        uint64_t agpr_pressure_ = 0;
+        // AGPR allocation at this instruction.
+        uint64_t agpr_allocation_ = 0;
+        // Detailed AGPR access information.
+        std::vector<RegisterAccess> agprs_access_;
         // Block label if applicable.
         std::string block_label_;
     };
@@ -322,6 +328,10 @@ struct RgaAnalysisSummary
         uint64_t vgprs_spilled_ = 0;
         // Total Number of VGPRs.
         uint64_t vgprs_total_ = 0;
+        // AGPR allocation granularity. N/A on devices without a separate AGPR file.
+        uint64_t agprs_allocation_granularity_ = kValueNa;
+        // Number of AGPRs allocated. N/A on devices without a separate AGPR file.
+        uint64_t agprs_allocated_ = kValueNa;
         // Number of AGPRs (accumulation VGPRs) used.
         uint64_t agprs_used_ = kValueNa;
         // Total Number of AGPRs available.

@@ -636,7 +636,7 @@ void GetBeVkPipelineFileNames(const Config&           config,
     }
 }
 
-void KcCLICommanderVkOffline::RunCompileCommands(const Config& config, LoggingCallbackFunction callback)
+bool KcCLICommanderVkOffline::RunCompileCommands(const Config& config, LoggingCallbackFunction callback)
 {
     log_callback_ = callback;
     bool status   = true;
@@ -646,6 +646,12 @@ void KcCLICommanderVkOffline::RunCompileCommands(const Config& config, LoggingCa
 
     bool should_abort                    = false;
     bool is_stageless_input_file_present = false;
+
+    // This mode can never target an AGPR-capable device; warn rather than silently no-op.
+    if (!config.agpr_livereg_analysis_file.empty())
+    {
+        std::cout << kStrWarningLiveregAgprNotSupportedForMode << kStrWarningSkipping << std::endl;
+    }
 
     // Fatal error. This should not happen unless we have an allocation problem.
     if (vulkan_builder_ == nullptr)
@@ -871,6 +877,8 @@ void KcCLICommanderVkOffline::RunCompileCommands(const Config& config, LoggingCa
         callback(log_msg.str());
         callback(warning_msg.str());
     }
+
+    return true;
 }
 
 bool KcCLICommanderVkOffline::RunPostCompileSteps(const Config& config)

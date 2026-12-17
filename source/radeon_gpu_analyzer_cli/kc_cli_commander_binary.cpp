@@ -56,6 +56,7 @@ Config create_updated_config_for_binary(const Config& config, size_t binary_inde
     config_updated.livereg_analysis_file      = create_folder_with_wildcard(config_updated.livereg_analysis_file, binary_index + 1);
     config_updated.analysis_file              = create_folder_with_wildcard(config_updated.analysis_file, binary_index + 1);
     config_updated.sgpr_livereg_analysis_file = create_folder_with_wildcard(config_updated.sgpr_livereg_analysis_file, binary_index + 1);
+    config_updated.agpr_livereg_analysis_file = create_folder_with_wildcard(config_updated.agpr_livereg_analysis_file, binary_index + 1);
     config_updated.binary_text_disassembly    = create_folder_with_wildcard(config_updated.binary_text_disassembly, binary_index + 1);
     config_updated.block_cfg_file             = create_folder_with_wildcard(config_updated.block_cfg_file, binary_index + 1);
     config_updated.inst_cfg_file              = create_folder_with_wildcard(config_updated.inst_cfg_file, binary_index + 1);
@@ -107,12 +108,14 @@ bool KcCliCommanderBinary::ListSourcePaths(const Config& config, LoggingCallback
     return true;
 }
 
-void KcCliCommanderBinary::RunCompileCommands(const Config& config, LoggingCallbackFunction log_callback)
+bool KcCliCommanderBinary::RunCompileCommands(const Config& config, LoggingCallbackFunction log_callback)
 {
     const bool            verbose = config.print_process_cmd_line;
     std::set<std::string> devices;
-    beKA::beStatus        status = GetSupportedTargets(devices);
-    if (status == beKA::beStatus::kBeStatusSuccess)
+    beKA::beStatus        status             = GetSupportedTargets(devices);
+    bool                  all_files_succeeded = (status == beKA::beStatus::kBeStatusSuccess);
+
+    if (all_files_succeeded)
     {
         for (size_t i = 0; i < config.input_files.size(); i++)
         {
@@ -139,10 +142,17 @@ void KcCliCommanderBinary::RunCompileCommands(const Config& config, LoggingCallb
                             status = it->second.AnalyzeCodeObject(config_updated, text_disassembly);
                         }
                     }
+
+                    if (status != beKA::beStatus::kBeStatusSuccess)
+                    {
+                        all_files_succeeded = false;
+                    }
                 }
             }
         }
     }
+
+    return all_files_succeeded;
 }
 
 bool KcCliCommanderBinary::RunPostCompileSteps(const Config& config)

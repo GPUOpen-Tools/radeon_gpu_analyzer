@@ -1944,7 +1944,7 @@ void BeProgramBuilderDx12::PerformLiveSgprAnalysis(const std::string& isa_file,
                 KcUtils::DeleteFile(output_filename.c_str());
             }
 
-            is_ok = KcUtils::PerformLiveRegisterAnalysis(isa_file, target, output_filename, NULL, config.print_process_cmd_line, true);
+            is_ok = KcUtils::PerformLiveRegisterAnalysis(isa_file, target, output_filename, NULL, config.print_process_cmd_line, beLiveRegAnalysisRegType::kLiveRegTypeSgpr);
             if (is_ok)
             {
                 if (KcUtils::FileNotEmpty(output_filename))

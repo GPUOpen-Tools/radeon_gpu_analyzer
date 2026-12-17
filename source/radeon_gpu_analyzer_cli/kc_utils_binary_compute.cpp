@@ -95,6 +95,13 @@ void KcCliComputeBinaryAnalysisStrategy::StoreOutputFilesToOutputMD(const Config
     outFiles.is_isa_file_temp             = config.isa_file.empty();
     outFiles.entry_abbreviation           = kernel_abbreviation;
     outFiles.wave_size                    = beWaveSize::kWave64;
+
+    auto kernel_props_it = amdhsa_kernels_md_.props_map.find(kernel_name);
+    if (kernel_props_it != amdhsa_kernels_md_.props_map.end())
+    {
+        outFiles.num_agprs_used = kernel_props_it->second.work_item_num_agprs;
+    }
+
     output_metadata_[{asic, kernel_name}] = outFiles;
 }
 

@@ -25,8 +25,9 @@ namespace beKA
 
     // Perform live register analysis on the ISA disassembly contained in the given file,
     // and dump the analysis output to another file.
+    // reg_type - the register file to analyze (vgpr, sgpr or agpr).
     static beStatus PerformLiveRegisterAnalysis(const gtString& isa_filename, const gtString& target,
-        const gtString& output_filename, beWaveSize wave_size, bool should_print_cmd, bool is_reg_type_sgpr);
+        const gtString& output_filename, beWaveSize wave_size, bool should_print_cmd, beLiveRegAnalysisRegType reg_type);
 
     // Generate control flow graph for the ISA disassembly contained in the given file, and dump the analysis output to another file.
     static beStatus GenerateControlFlowGraph(const gtString& isa_filename, const gtString& target, const gtString& output_filename, bool is_per_instruction, bool should_print_cmd);

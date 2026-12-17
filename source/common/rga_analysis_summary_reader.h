@@ -775,6 +775,24 @@ inline bool RgaAnalysisSummaryReader::ReadInstruction(const tinyxml2::XMLElement
         ReadRegisterAccess(sgprs_access_element, rga_xml::kSgpr, instruction->sgprs_access_);
     }
 
+    const tinyxml2::XMLElement* agpr_pressure_element = FindChildElement(element, rga_xml::kAgprPressure);
+    if (agpr_pressure_element)
+    {
+        instruction->agpr_pressure_ = GetUInt64Content(agpr_pressure_element);
+    }
+
+    const tinyxml2::XMLElement* agpr_allocation_element = FindChildElement(element, rga_xml::kAgprAllocation);
+    if (agpr_allocation_element)
+    {
+        instruction->agpr_allocation_ = GetUInt64Content(agpr_allocation_element);
+    }
+
+    const tinyxml2::XMLElement* agprs_access_element = FindChildElement(element, rga_xml::kAgprsAccess);
+    if (agprs_access_element)
+    {
+        ReadRegisterAccess(agprs_access_element, rga_xml::kAgpr, instruction->agprs_access_);
+    }
+
     return true;
 }
 
@@ -1126,6 +1144,18 @@ inline bool RgaAnalysisSummaryReader::ReadStatistics(const tinyxml2::XMLElement*
     if (vgprs_total_element)
     {
         stats.vgprs_total_ = GetUInt64Content(vgprs_total_element);
+    }
+
+    const tinyxml2::XMLElement* agprs_alloc_gran_element = FindChildElement(element, rga_xml::kAgprsAllocationGranularity);
+    if (agprs_alloc_gran_element)
+    {
+        stats.agprs_allocation_granularity_ = GetUInt64Content(agprs_alloc_gran_element, RgaAnalysisSummary::Statistics::kValueNa);
+    }
+
+    const tinyxml2::XMLElement* agprs_allocated_element = FindChildElement(element, rga_xml::kAgprsAllocated);
+    if (agprs_allocated_element)
+    {
+        stats.agprs_allocated_ = GetUInt64Content(agprs_allocated_element, RgaAnalysisSummary::Statistics::kValueNa);
     }
 
     const tinyxml2::XMLElement* agprs_used_element = FindChildElement(element, rga_xml::kAgprsUsed);

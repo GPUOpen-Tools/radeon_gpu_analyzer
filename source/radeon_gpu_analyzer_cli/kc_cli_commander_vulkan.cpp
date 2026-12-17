@@ -692,13 +692,19 @@ static bool IsInputValid(const Config& config)
     return ret;
 }
 
-void KcCliCommanderVulkan::RunCompileCommands(const Config& config, LoggingCallbackFunction)
+bool KcCliCommanderVulkan::RunCompileCommands(const Config& config, LoggingCallbackFunction)
 {
     bool        status       = false;
     bool        should_abort = false;
     std::string spv_filename;
 
     should_abort = !IsInputValid(config);
+
+    // This mode can never target an AGPR-capable device; warn rather than silently no-op.
+    if (!config.agpr_livereg_analysis_file.empty())
+    {
+        std::cout << kStrWarningLiveregAgprNotSupportedForMode << kStrWarningSkipping << std::endl;
+    }
 
     if (!config.pso_dx12.empty())
     {
@@ -837,6 +843,8 @@ void KcCliCommanderVulkan::RunCompileCommands(const Config& config, LoggingCallb
             }
         }
     }
+
+    return true;
 }
 
 bool KcCliCommanderVulkan::RunPostCompileSteps(const Config& config)

@@ -32,7 +32,7 @@ public:
     virtual void Version(Config& config, LoggingCallbackFunction callback) override;
 
     // Execute the build.
-    virtual void RunCompileCommands(const Config& config, LoggingCallbackFunction callback) override;
+    virtual bool RunCompileCommands(const Config& config, LoggingCallbackFunction callback) override;
 
     // Perform post-compile actions (generate session metadata).
     virtual bool RunPostCompileSteps(const Config& config) override;

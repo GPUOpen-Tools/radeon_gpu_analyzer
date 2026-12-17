@@ -260,10 +260,16 @@ void KcCliCommanderDX12::ListAdapters(Config& config, LoggingCallbackFunction)
     dx12_backend_.GetSupportGpus(config, supported_gpus, driver_mapping);
 }
 
-void KcCliCommanderDX12::RunCompileCommands(const Config& config, LoggingCallbackFunction)
+bool KcCliCommanderDX12::RunCompileCommands(const Config& config, LoggingCallbackFunction)
 {
     bool is_ok        = false;
     bool should_abort = false;
+
+    // This mode can never target an AGPR-capable device; warn rather than silently no-op.
+    if (!config.agpr_livereg_analysis_file.empty())
+    {
+        std::cout << kStrWarningLiveregAgprNotSupportedForMode << kStrWarningSkipping << std::endl;
+    }
 
     // Container for all targets.
     std::vector<std::string> target_devices;
@@ -646,6 +652,8 @@ void KcCliCommanderDX12::RunCompileCommands(const Config& config, LoggingCallbac
             }
         }
     }
+
+    return true;
 }
 
 bool KcCliCommanderDX12::PrintAsicList(const Config& config)

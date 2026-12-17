@@ -1,13 +1,9 @@
-Radeon™ GPU Analyzer 2.15.0 Release Notes
+Radeon™ GPU Analyzer 2.15.1 Release Notes
 =======================================
 Highlights
 ==========
--     Added support for the CDNA™ 5 (gfx1250) GPU architecture in Binary Analysis mode (for precompiled HIP Code Object binaries) and OpenCL mode.
--     Binary Analysis mode: source-to-ISA line correlation is now supported for Code Object binaries which include debug information (requires that the Code Object binary being analyzed is compiled with debug information).
--     Vulkan mode: source-to-ISA line correlation is now supported for both offline and live driver compilation, and is displayed automatically by the GUI when debug info is available. This feature is experimental in the current release.
--     AGPR (Accumulator GPR) usage is now displayed in the resource usage view for supported devices, separately from standard VGPR usage.
--     DX12 mode: added mesh shader pipeline support.
--     The RGA CLI can now generate a single session summary XML file with the entire output of the session, including ISA, static HW allocation statistics, live register analysis, and CFG for all analyzed binaries or shaders (use --session-summary).
+-     Added a new --livereg-agpr CLI option for Accumulator GPR (AGPR) live register analysis on CDNA targets.
+-     Addressed CLI stability issues.
 
 Notes: 
 -	  With the introduction of 25.20-based Linux drivers, the AMDVLK driver is no longer included in the amdgpu-pro driver package. This is a result of the AMDVLK open-source project being discontinued as mentioned here (https://github.com/GPUOpen-Drivers/AMDVLK/discussions/416). Instead, the RADV open-source Vulkan® driver is installed by default. Consequently, live driver compilation of Vulkan pipelines using RGA is no longer supported with the latest drivers. For a limited transition period, RGA will still bundle the latest amdvlk64.so from the latest 25.10 amdgpu-pro driver release which can be used for reference. RGA will also continue to support Vulkan pipeline compilation on Linux through its offline Vulkan mode.
@@ -281,4 +277,13 @@ RGA 2.14.1
 RGA 2.14.2
 ----------
 -     Updated the disassembler, addressing a few stability issues.
+
+RGA 2.15.0
+----------
+-     Added support for the CDNA™ 5 (gfx1250) GPU architecture in Binary Analysis mode (for precompiled HIP Code Object binaries) and OpenCL mode.
+-     Binary Analysis mode: source-to-ISA line correlation is now supported for Code Object binaries which include debug information (requires that the Code Object binary being analyzed is compiled with debug information).
+-     Vulkan mode: source-to-ISA line correlation is now supported for both offline and live driver compilation, and is displayed automatically by the GUI when debug info is available. This feature is experimental in the current release.
+-     AGPR (Accumulator GPR) usage is now displayed in the resource usage view for supported devices, separately from standard VGPR usage.
+-     DX12 mode: added mesh shader pipeline support.
+-     The RGA CLI can now generate a single session summary XML file with the entire output of the session, including ISA, static HW allocation statistics, live register analysis, and CFG for all analyzed binaries or shaders (use --session-summary).
 

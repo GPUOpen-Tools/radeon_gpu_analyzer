@@ -35,9 +35,15 @@ struct RgOutputFiles
     std::string  stats_file;
     std::string  livereg_file;
     std::string  livereg_sgpr_file;
+    // Empty either when AGPR analysis wasn't attempted (unsupported device) or when it
+    // was attempted and failed; this field alone doesn't distinguish the two.
+    std::string  livereg_agpr_file;
     std::string  cfg_file;
     std::string  entry_abbreviation;
     beWaveSize   wave_size        = beWaveSize::kWave64;
+    // Per-kernel AGPR usage, detected independent of --analysis; decides whether to
+    // auto-trigger AGPR live register analysis when only --livereg was requested.
+    size_t       num_agprs_used   = 0;
     std::string  api_shader_hash;
     bool         is_bin_file_temp = false;
     bool         is_isa_file_temp = false;

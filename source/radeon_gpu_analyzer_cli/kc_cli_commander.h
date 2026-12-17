@@ -34,8 +34,8 @@ public:
         return KcUtils::PrintAsicList();
     }
 
-    // Perform compilation steps.
-    virtual void RunCompileCommands(const Config& config, LoggingCallbackFunction callback) = 0;
+    // Perform compilation steps. Returns whether the requested operation completed without errors.
+    virtual bool RunCompileCommands(const Config& config, LoggingCallbackFunction callback) = 0;
 
     // Perform post-compile actions.
     virtual bool RunPostCompileSteps(const Config& config);

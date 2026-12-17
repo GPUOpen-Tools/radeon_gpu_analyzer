@@ -112,6 +112,14 @@ enum beWaveSize
     kWave64
 };
 
+// The register file that a live register analysis tracks.
+enum beLiveRegAnalysisRegType
+{
+    kLiveRegTypeVgpr = 0,
+    kLiveRegTypeSgpr,
+    kLiveRegTypeAgpr
+};
+
 // An array containing per-stage wave size.
 typedef std::array<beWaveSize, BePipelineStage::kCount> BeVkPipelineWaveSizes;
 

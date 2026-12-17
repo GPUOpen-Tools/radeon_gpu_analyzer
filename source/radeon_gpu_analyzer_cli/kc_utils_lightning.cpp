@@ -5,6 +5,8 @@
 /// @brief Implementation for OpenCL helper functions.
 //=============================================================================
 // C++
+#include <cctype>
+#include <set>
 #include <sstream>
 #include <regex>
 
@@ -42,6 +44,35 @@ static const std::string kIsaCallToken     = "call";
 static const std::string kIsaInstructionAddressStartToken = "//";
 static const std::string kIsaInstructionAddressEndToken   = ":";
 static const std::string kIsaCommentStartToken            = ";";
+
+// Finds the "// <address>: <encoding>" comment, returning the span of the hex address digits.
+// Tries each "//" in turn so a register-bank annotation comment ending right before it, e.g.
+// "v[66:67] /*v[322:323]*/// 0A29B0: ...", doesn't misparse as the address comment one character early.
+static bool FindIsaInstructionAddressComment(const std::string& isa_line, size_t& address_start, size_t& address_end)
+{
+    size_t search_pos = 0;
+    while ((search_pos = isa_line.find(kIsaInstructionAddressStartToken, search_pos)) != std::string::npos)
+    {
+        size_t digits_start = isa_line.find_first_not_of(" \t", search_pos + kIsaInstructionAddressStartToken.size());
+        if (digits_start != std::string::npos)
+        {
+            size_t digits_end = digits_start;
+            while (digits_end < isa_line.size() && std::isxdigit(static_cast<unsigned char>(isa_line[digits_end])))
+            {
+                ++digits_end;
+            }
+            if (digits_end > digits_start && digits_end < isa_line.size() &&
+                isa_line.compare(digits_end, kIsaInstructionAddressEndToken.size(), kIsaInstructionAddressEndToken) == 0)
+            {
+                address_start = digits_start;
+                address_end   = digits_end;
+                return true;
+            }
+        }
+        ++search_pos;
+    }
+    return false;
+}
 
 static const std::string kStrDx11NaValue = "N/A";
 
@@ -154,10 +185,21 @@ bool KcUtilsLightning::ParseIsaFilesToCSV(bool line_numbers) const
     return ret;
 }
 
-bool KcUtilsLightning::PerformLiveVgprAnalysis(const Config& config) const
+bool KcUtilsLightning::PerformLiveRegisterAnalysisForType(const Config&                 config,
+                                                          beLiveRegAnalysisRegType      reg_type,
+                                                          const std::string&            base_filename,
+                                                          const LiveRegAnalysisStrings& strings,
+                                                          std::string RgOutputFiles::*  output_field) const
 {
     bool              ret = true;
     std::stringstream error_msg;
+
+    // Only AGPR analysis is device-gated.
+    const bool is_agpr = (reg_type == beLiveRegAnalysisRegType::kLiveRegTypeAgpr);
+
+    // Tracks which devices already got the unsupported-device warning, so a multi-kernel
+    // module targeting the same device only warns once, not once per kernel.
+    std::set<std::string> warned_unsupported_devices;
 
     for (auto& output_md_item : output_metadata_)
     {
@@ -167,6 +209,18 @@ bool KcUtilsLightning::PerformLiveVgprAnalysis(const Config& config) const
             const std::string& device               = output_md_item.first.first;
             const std::string& entry_name           = output_md_item.first.second;
             const std::string& entry_abbrivation    = output_md_item.second.entry_abbreviation;
+
+            if (is_agpr && !RgaSharedUtils::HasAgprSupport(device))
+            {
+                // AGPR analysis only applies to devices with a physically separate AGPR
+                // file; skip this device without failing the run.
+                if (warned_unsupported_devices.insert(device).second)
+                {
+                    std::cout << kStrWarningLiveregAgprNotSupportedForDevice << device << kStrWarningLiveregAgprNotSupportedForDeviceSuffix << std::endl;
+                }
+                continue;
+            }
+
             gtString           livereg_out_filename = L"";
             gtString           isa_filename;
             isa_filename << output_files.isa_file.c_str();
@@ -174,36 +228,36 @@ bool KcUtilsLightning::PerformLiveVgprAnalysis(const Config& config) const
             device_gtstr << device.c_str();
 
             // Inform the user.
-            std::cout << kStrInfoPerformingLiveregAnalysisVgpr << device << kStrInfoOpenclOfflineKernelForKernel << entry_name << "... ";
+            std::cout << strings.info_performing << device << kStrInfoOpenclOfflineKernelForKernel << entry_name << "... ";
 
             // Construct a name for the output livereg file.
             if (entry_abbrivation.empty())
             {
                 KcUtils::ConstructOutputFileName(
-                    config.livereg_analysis_file, kStrDefaultExtensionLivereg, kStrDefaultExtensionText, entry_name, device, livereg_out_filename);
+                    base_filename, strings.default_extension, kStrDefaultExtensionText, entry_name, device, livereg_out_filename);
             }
             else
             {
                 KcUtils::ConstructOutputFileName(
-                    config.livereg_analysis_file, kStrDefaultExtensionLivereg, kStrDefaultExtensionText, entry_abbrivation, device, livereg_out_filename);
+                    base_filename, strings.default_extension, kStrDefaultExtensionText, entry_abbrivation, device, livereg_out_filename);
             }
 
             if (!livereg_out_filename.isEmpty())
             {
-                // Perform live VGPR analysis and force wave 64 for OpenCL kernels. Currently the wave size information
+                // Perform live register analysis and force wave 64 for OpenCL kernels. Currently the wave size information
                 // is missing from LLVM disassembly, therefore Shae is not able to deduce the value from the disassembly.
                 // Therefore we will use a default of wave64 (this would be ignored by Shae for pre-RDNA targets).
                 KcUtils::PerformLiveRegisterAnalysis(
-                    isa_filename, device_gtstr, livereg_out_filename, log_callback_, config.print_process_cmd_line, false, output_files.wave_size);
+                    isa_filename, device_gtstr, livereg_out_filename, log_callback_, config.print_process_cmd_line, reg_type, output_files.wave_size);
                 if (BeProgramBuilderLightning::VerifyOutputFile(livereg_out_filename.asASCIICharArray()))
                 {
                     // Store the name of livereg output file in the RGA output files metadata.
-                    output_files.livereg_file = livereg_out_filename.asASCIICharArray();
+                    output_files.*output_field = livereg_out_filename.asASCIICharArray();
                     std::cout << kStrInfoSuccess << std::endl;
                 }
                 else
                 {
-                    error_msg << kStrErrorCannotPerformLiveregAnalysis << " " << kStrKernelName << entry_name << std::endl;
+                    error_msg << strings.error_cannot_perform << " " << kStrKernelName << entry_name << std::endl;
                     std::cout << kStrInfoFailed << std::endl;
                     ret = false;
                 }
@@ -224,78 +278,46 @@ bool KcUtilsLightning::PerformLiveVgprAnalysis(const Config& config) const
     return ret;
 }
 
-bool KcUtilsLightning::PerformLiveSgprAnalysis(const Config& config) const
+bool KcUtilsLightning::PerformLiveVgprAnalysis(const Config& config) const
 {
-    bool              ret = true;
-    std::stringstream error_msg;
+    static const LiveRegAnalysisStrings kVgprStrings{
+        kStrInfoPerformingLiveregAnalysisVgpr, kStrErrorCannotPerformLiveregAnalysis, kStrDefaultExtensionLivereg};
+    return PerformLiveRegisterAnalysisForType(
+        config, beLiveRegAnalysisRegType::kLiveRegTypeVgpr, config.livereg_analysis_file, kVgprStrings, &RgOutputFiles::livereg_file);
+}
 
-    for (auto& output_md_item : output_metadata_)
+bool KcUtilsLightning::PerformLiveAgprAnalysis(const Config& config) const
+{
+    static const LiveRegAnalysisStrings kAgprStrings{
+        kStrInfoPerformingLiveregAnalysisAgpr, kStrErrorCannotPerformLiveregAnalysisAgpr, kStrDefaultExtensionLiveregAgpr};
+    return PerformLiveRegisterAnalysisForType(
+        config, beLiveRegAnalysisRegType::kLiveRegTypeAgpr, config.agpr_livereg_analysis_file, kAgprStrings, &RgOutputFiles::livereg_agpr_file);
+}
+
+void KcUtilsLightning::WarnAboutUndetectedAgprUsage() const
+{
+    // Plain --livereg was requested without an explicit --livereg-agpr: let the user
+    // know when a kernel on an AGPR-capable device actually uses AGPRs, so they know to
+    // ask for --livereg-agpr explicitly rather than silently missing the signal.
+    for (const auto& output_md_item : output_metadata_)
     {
-        RgOutputFiles& output_files = output_md_item.second;
-        if (output_files.status)
+        const RgOutputFiles& output_files = output_md_item.second;
+        const std::string&   device       = output_md_item.first.first;
+        const std::string&   entry_name   = output_md_item.first.second;
+        if (output_files.status && RgaSharedUtils::HasAgprSupport(device) && output_files.num_agprs_used > 0)
         {
-            const std::string& device               = output_md_item.first.first;
-            const std::string& entry_name           = output_md_item.first.second;
-            const std::string& entry_abbrivation    = output_md_item.second.entry_abbreviation;
-            gtString           livereg_out_filename = L"";
-            gtString           isa_filename;
-            isa_filename << output_files.isa_file.c_str();
-            gtString device_gtstr;
-            device_gtstr << device.c_str();
-
-            // Inform the user.
-            std::cout << kStrInfoPerformingLiveregAnalysisSgpr << device << kStrInfoOpenclOfflineKernelForKernel << entry_name << "... ";
-
-            // Construct a name for the output livereg file.
-            if (entry_abbrivation.empty())
-            {
-                KcUtils::ConstructOutputFileName(
-                    config.sgpr_livereg_analysis_file, kStrDefaultExtensionLiveregSgpr, kStrDefaultExtensionText, entry_name, device, livereg_out_filename);
-            }
-            else
-            {
-                KcUtils::ConstructOutputFileName(config.sgpr_livereg_analysis_file,
-                                                 kStrDefaultExtensionLiveregSgpr,
-                                                 kStrDefaultExtensionText,
-                                                 entry_abbrivation,
-                                                 device,
-                                                 livereg_out_filename);
-            }
-
-            if (!livereg_out_filename.isEmpty())
-            {
-                // Perform live SGPR analysis and force wave 64 for OpenCL kernels. Currently the wave size information
-                // is missing from LLVM disassembly, therefore Shae is not able to deduce the value from the disassembly.
-                // Therefore we will use a default of wave64 (this would be ignored by Shae for pre-RDNA targets).
-                KcUtils::PerformLiveRegisterAnalysis(
-                    isa_filename, device_gtstr, livereg_out_filename, log_callback_, config.print_process_cmd_line, true, output_files.wave_size);
-                if (BeProgramBuilderLightning::VerifyOutputFile(livereg_out_filename.asASCIICharArray()))
-                {
-                    // Store the name of livereg output file in the RGA output files metadata.
-                    output_files.livereg_sgpr_file = livereg_out_filename.asASCIICharArray();
-                    std::cout << kStrInfoSuccess << std::endl;
-                }
-                else
-                {
-                    error_msg << kStrErrorCannotPerformLiveregAnalysisSgpr << " " << kStrKernelName << entry_name << std::endl;
-                    std::cout << kStrInfoFailed << std::endl;
-                    ret = false;
-                }
-            }
-            else
-            {
-                error_msg << kStrErrorOpenclOfflineFailedToCreateOutputFilenameForKernel << entry_name << std::endl;
-                ret = false;
-            }
+            std::cout << kStrWarningAgprUsageDetected << device << kStrInfoOpenclOfflineKernelForKernel << entry_name
+                       << kStrWarningAgprUsageDetectedSuffix << std::endl;
         }
     }
+}
 
-    if (!ret)
-    {
-        log_callback_(error_msg.str());
-    }
-
-    return ret;
+bool KcUtilsLightning::PerformLiveSgprAnalysis(const Config& config) const
+{
+    static const LiveRegAnalysisStrings kSgprStrings{
+        kStrInfoPerformingLiveregAnalysisSgpr, kStrErrorCannotPerformLiveregAnalysisSgpr, kStrDefaultExtensionLiveregSgpr};
+    return PerformLiveRegisterAnalysisForType(
+        config, beLiveRegAnalysisRegType::kLiveRegTypeSgpr, config.sgpr_livereg_analysis_file, kSgprStrings, &RgOutputFiles::livereg_sgpr_file);
 }
 
 bool KcUtilsLightning::ExtractCFG(const Config& config) const
@@ -949,6 +971,16 @@ void KcUtilsLightning::RunPostProcessingSteps(const Config& config, const Cmpile
         PerformLiveSgprAnalysis(config);
     }
 
+    bool is_agpr_livereg_required = !config.agpr_livereg_analysis_file.empty();
+    if (is_agpr_livereg_required && (status == beKA::beStatus::kBeStatusSuccess))
+    {
+        PerformLiveAgprAnalysis(config);
+    }
+    else if (is_livereg_required && (status == beKA::beStatus::kBeStatusSuccess))
+    {
+        WarnAboutUndetectedAgprUsage();
+    }
+
     bool is_cfg_required = (!config.block_cfg_file.empty() || !config.inst_cfg_file.empty());
     if (is_cfg_required && (status == beKA::beStatus::kBeStatusSuccess))
     {
@@ -1221,10 +1253,8 @@ bool KcUtilsLightning::ReduceISA(const std::string&                  bin_file,
 
                     FilterISALine(isa_line);
 
-                    if ((address_start = isa_line.find(kIsaInstructionAddressStartToken)) != std::string::npos &&
-                        (address_end = isa_line.find(kIsaInstructionAddressEndToken, address_start)) != std::string::npos)
+                    if (FindIsaInstructionAddressComment(isa_line, address_start, address_end))
                     {
-                        address_start += (kIsaInstructionAddressStartToken.size());
                         address_stream.str(isa_line.substr(address_start, address_end - address_start));
                         address_stream.clear();
                         int inst_size =

@@ -32,6 +32,7 @@ Config::Config() :
     isa_file(),
     livereg_analysis_file(), 
     sgpr_livereg_analysis_file(),
+    agpr_livereg_analysis_file(),
     binary_output_file(),
     function(),
     csv_separator(),

@@ -14,9 +14,12 @@
 class KcCliComputeBinaryAnalysisStrategy : public KcCliBinaryAnalysisStrategy
 {
 public:
-    KcCliComputeBinaryAnalysisStrategy(std::string binary_codeobj_file, LoggingCallbackFunction log_callback)
+    KcCliComputeBinaryAnalysisStrategy(std::string                             binary_codeobj_file,
+                                       LoggingCallbackFunction                 log_callback,
+                                       const BeAmdHsaMetaData::AmdHsaMetaData& amdhsa_kernels_md = {})
         : binary_codeobj_file_(binary_codeobj_file)
         , log_callback_(log_callback)
+        , amdhsa_kernels_md_(amdhsa_kernels_md)
     {}
 
     // Write Isa file(s) to disk for compute workflows.
@@ -50,6 +53,9 @@ private:
 
     // Log callback function.
     LoggingCallbackFunction log_callback_;
+
+    // Parsed Code-Object metadata, including each kernel's AGPR usage.
+    BeAmdHsaMetaData::AmdHsaMetaData amdhsa_kernels_md_;
 };
 
 #endif  // RGA_RADEONGPUANALYZERCLI_SRC_KC_UTILS_BINARY_COMPUTE_H_
